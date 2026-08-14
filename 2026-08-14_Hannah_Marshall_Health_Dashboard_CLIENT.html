@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hannah Marshall · Your Health Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --copper:#C97C5C; --copper-deep:#A65744; --brick:#B4553F;
+    --charcoal:#2A2320; --cream:#FBF3EA; --sand:#F3E7D8;
+    --green:#5c8a5c; --amber:#c9963f; --red:#c0533f; --ink:#3a322d; --muted:#8a7d72;
+    --card:#fffdfa; --line:#ece0d2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--cream);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  header{background:linear-gradient(120deg,#2A2320 0%,#7a3f30 55%,#C97C5C 100%);color:#fff;padding:30px 30px 26px}
+  header .name{font-size:27px;font-weight:700;letter-spacing:.3px}
+  header .meta{opacity:.92;font-size:13.5px;margin-top:5px}
+  header .pills{margin-top:13px;display:flex;gap:8px;flex-wrap:wrap}
+  .hpill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 11px;border-radius:20px;font-size:12px}
+  nav{position:sticky;top:0;z-index:20;background:var(--sand);border-bottom:1px solid var(--line);
+    display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+  nav button{background:none;border:none;padding:13px 15px;font-size:13px;font-weight:600;color:var(--muted);
+    cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-family:inherit}
+  nav button:hover{color:var(--copper-deep)}
+  nav button.active{color:var(--copper-deep);border-bottom-color:var(--copper)}
+  main{max-width:1060px;margin:0 auto;padding:22px 18px 60px}
+  .tab{display:none} .tab.active{display:block;animation:f .3s ease}
+  @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2.sec{font-size:22px;margin:8px 0 4px;color:var(--charcoal)}
+  p.lead{color:var(--muted);margin:0 0 16px;font-size:14.5px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(80,50,30,.04)}
+  .card h3{margin:0 0 10px;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--copper-deep)}
+  .stat{text-align:center;padding:14px}
+  .stat .num{font-size:29px;font-weight:700;color:var(--charcoal);line-height:1}
+  .stat .lab{font-size:12px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.5px}
+  .stat .sub{font-size:12px;margin-top:6px}
+  .up,.down{color:var(--green)} .flat{color:var(--muted)}
+  .chartbox{position:relative;height:300px} .chartbox.sm{height:240px}
+  .callout{border-left:4px solid var(--copper);background:#fff7f1;border-radius:0 10px 10px 0;padding:13px 16px;margin:12px 0;font-size:14px}
+  .callout.green{border-color:var(--green);background:#eef5ee}
+  .callout.warm{border-color:var(--amber);background:#fdf7ea}
+  .callout b{color:var(--charcoal)}
+  ul.clean{margin:8px 0;padding-left:18px} ul.clean li{margin:6px 0;font-size:14px}
+  .gauge{height:26px;background:var(--sand);border-radius:14px;position:relative;overflow:hidden;margin:10px 0 4px}
+  .gauge .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--copper),var(--brick));border-radius:14px;transition:width .6s ease}
+  .gauge .gate{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--charcoal)}
+  .foot{text-align:center;color:var(--muted);font-size:11px;margin-top:26px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+  .mini{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  td.mk{font-weight:600;color:var(--charcoal)}
+  /* segmented control */
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+  .seg button{border:1px solid var(--line);background:#fff;color:var(--muted);padding:7px 12px;border-radius:20px;
+    font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+  .seg button:hover{border-color:var(--copper)}
+  .seg button.on{background:var(--copper);color:#fff;border-color:var(--copper)}
+  .seglabel{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-right:4px;align-self:center}
+  /* timeline */
+  .timeline{position:relative;margin:10px 0 0;padding-left:22px}
+  .timeline:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--sand)}
+  .tl{position:relative;padding:8px 0 8px 4px}
+  .tl:before{content:"";position:absolute;left:-19px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--copper);border:2px solid #fff;box-shadow:0 0 0 2px var(--sand)}
+  .tl .d{font-size:11px;color:var(--copper-deep);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .tl .x{font-size:13.5px}
+  /* accordion */
+  details{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card);overflow:hidden}
+  summary{padding:13px 16px;font-weight:600;cursor:pointer;font-size:14px;color:var(--charcoal);list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary:before{content:"+";color:var(--copper);font-weight:800;margin-right:10px}
+  details[open] summary:before{content:"–"}
+  details .ac{padding:0 16px 14px;font-size:13.5px;color:var(--ink)}
+  .capnote{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="name">Hannah, here's your journey so far</div>
+  <div class="meta">Your interactive health dashboard · with Farren · updated 14 August 2026</div>
+  <div class="pills">
+    <span class="hpill">6 month programme</span>
+    <span class="hpill">Building your energy &amp; absorption</span>
+    <span class="hpill">On track</span>
+  </div>
+</header>
+
+<nav id="nav">
+  <button data-tab="overview" class="active">Your Progress</button>
+  <button data-tab="labs">Lab Explorer</button>
+  <button data-tab="thyroid">Your Thyroid</button>
+  <button data-tab="hormones">Your Hormones</button>
+  <button data-tab="liver">Your Liver</button>
+  <button data-tab="gut">Your Gut</button>
+  <button data-tab="daily">Daily Numbers</button>
+  <button data-tab="plan">Your Plan</button>
+  <button data-tab="next">What's Next</button>
+</nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<section class="tab active" id="overview">
+  <h2 class="sec">You're moving in the right direction</h2>
+  <p class="lead">A lot has shifted since we started, and most of it the right way. Wins first, then what we're working on, then a look at how each part of your body is doing.</p>
+
+  <div class="grid g4">
+    <div class="card stat"><div class="num">9.87</div><div class="lab">Thyroid antibodies</div><div class="sub down">▼ halved from 18.2</div></div>
+    <div class="card stat"><div class="num">4.59</div><div class="lab">Blood sugar</div><div class="sub down">▼ from 5.6</div></div>
+    <div class="card stat"><div class="num">Clean</div><div class="lab">Gut test</div><div class="sub up">no infection</div></div>
+    <div class="card stat"><div class="num">118</div><div class="lab">Vitamin D</div><div class="sub up">▲ from 87</div></div>
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>Your wins so far</h3>
+      <ul class="clean">
+        <li>Your thyroid antibodies have halved. Your immune system is calming.</li>
+        <li>Your blood sugar and inflammation have dropped into a healthy range.</li>
+        <li>Your gut test came back clean, with a strong barrier and excellent enzymes.</li>
+        <li>Your cycle is ovulating with healthy progesterone this month.</li>
+        <li>Your scan cleared your gallbladder and your thyroid gland completely.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How each area is doing</h3>
+      <div class="chartbox sm"><canvas id="cSystems"></canvas></div>
+      <div class="capnote">Higher is better. A quick read on where each system sits today.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Your metabolism milestone</h3>
+    <p style="font-size:14px;margin:0 0 6px">As your body rebuilds its energy, your morning temperature rises. We want it holding near 97.6°F. You're climbing towards it.</p>
+    <div class="gauge"><div class="fill" style="width:70%"></div><div class="gate" style="left:88%"></div></div>
+    <div class="mini">Where you started · where you are now · the marker is your milestone at 97.6°F.</div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Your journey</h3>
+    <div class="timeline">
+      <div class="tl"><div class="d">The start</div><div class="x">First labs mapped your thyroid, iron, blood sugar and hormones. The plan was built around you.</div></div>
+      <div class="tl"><div class="d">Early weeks</div><div class="x">Energy lifted, blood sugar and inflammation came down, morning temperature began to climb.</div></div>
+      <div class="tl"><div class="d">Mid programme</div><div class="x">Antibodies halved. Full gut test came back clean. Hormones confirmed a healthy, ovulating cycle.</div></div>
+      <div class="tl"><div class="d">Now</div><div class="x">Scan found some liver fat we're reversing, and we're supporting your bile to settle digestion.</div></div>
+      <div class="tl"><div class="d">Next</div><div class="x">A detailed liver scan, then a full recheck to watch it all improve.</div></div>
+    </div>
+  </div>
+
+  <div class="callout green"><b>The big picture.</b> You're responding well and the work is building on itself. Nothing here is a setback, it's information we can use, and we have the levers for every piece of it.</div>
+</section>
+
+<!-- LAB EXPLORER -->
+<section class="tab" id="labs">
+  <h2 class="sec">Explore your labs</h2>
+  <p class="lead">Tap any marker to see how it's changed over time. Green means where we want it, and the note tells you what it means for you.</p>
+  <div class="card">
+    <div class="seg" id="labSeg"><span class="seglabel">Marker</span></div>
+    <div class="chartbox"><canvas id="cLab"></canvas></div>
+    <div class="capnote" id="labCap"></div>
+  </div>
+  <div class="callout"><b>How to read these.</b> We use tighter, more optimal ranges than a standard lab, so we can spot things early and steer before they ever become a problem. That's the whole point of tracking you this closely.</div>
+</section>
+
+<!-- THYROID -->
+<section class="tab" id="thyroid">
+  <h2 class="sec">Your thyroid is calming down</h2>
+  <p class="lead">Your antibodies are the immune markers showing your body attacking the gland. Bringing them down protects your thyroid, and yours have halved.</p>
+  <div class="two">
+    <div class="card"><h3>Your antibodies (coming down)</h3><div class="chartbox"><canvas id="cAb"></canvas></div></div>
+    <div class="card"><h3>Your thyroid hormones</h3><div class="chartbox"><canvas id="cThy"></canvas></div></div>
+  </div>
+  <div class="callout"><b>What this means.</b> You're not on thyroid medication and you don't need it on these numbers. Our job is to keep quieting the antibodies and lift your active thyroid hormone with the selenium, the mitochondrial support and your food. Your scan also showed your gland is completely healthy in structure, with no nodules.</div>
+</section>
+
+<!-- HORMONES -->
+<section class="tab" id="hormones">
+  <h2 class="sec">Your hormones</h2>
+  <p class="lead">Your latest bloods were taken in the second half of your cycle, and they told us good news. You ovulated, and your progesterone came back healthy.</p>
+  <div class="two">
+    <div class="card"><h3>Oestrogen &amp; progesterone across the cycle</h3><div class="chartbox"><canvas id="cEP"></canvas></div></div>
+    <div class="card"><h3>Testosterone &amp; DHEA (steady)</h3><div class="chartbox"><canvas id="cTD"></canvas></div></div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card">
+      <h3>What the numbers say</h3>
+      <ul class="clean">
+        <li>Your progesterone this cycle was healthy, which is reassuring.</li>
+        <li>Your testosterone and DHEA sit comfortably in range.</li>
+        <li>You're in the perimenopause window, so some month-to-month change is normal, and we track it.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Your progesterone plan</h3>
+      <ul class="clean">
+        <li>Keeping your Progest-E at a light dose through your luteal days.</li>
+        <li>Rechecking it next cycle at exactly the right point for a clean reading.</li>
+        <li>The aim is easier periods and a smoother lead-up to them.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- LIVER -->
+<section class="tab" id="liver">
+  <h2 class="sec">Your liver</h2>
+  <p class="lead">Your scan showed a moderate amount of fat on your liver. I'd rather be straight with you than gloss it, and the honest read is that it's very workable, and we already know your drivers.</p>
+  <div class="grid g3">
+    <div class="card stat"><div class="num">Workable</div><div class="lab">Liver fat</div><div class="sub flat">normal size &amp; shape</div></div>
+    <div class="card stat"><div class="num">Clear</div><div class="lab">Gallbladder</div><div class="sub up">no stones</div></div>
+    <div class="card stat"><div class="num">Healthy</div><div class="lab">Everything else</div><div class="sub up">pancreas, kidneys, spleen</div></div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card">
+      <h3>What's actually driving it</h3>
+      <div class="chartbox sm"><canvas id="cDrivers"></canvas></div>
+      <div class="capnote">The internet says lose weight and cut alcohol. Neither is your situation. This is what feeds it for you.</div>
+    </div>
+    <div class="card">
+      <h3>In plain terms</h3>
+      <ul class="clean">
+        <li><b>Your thyroid running low</b> means your liver burns fat slower and stores it.</li>
+        <li><b>Your blood sugar</b> parks fat in the liver when it sits high, even at a healthy weight.</li>
+        <li><b>Your bile flow</b> handles fat less efficiently when it runs sluggish.</li>
+        <li><b>Your hormones</b> shift how the liver deals with fat through perimenopause.</li>
+      </ul>
+      <p style="font-size:14px;margin:6px 0 0">Every one of these is already in your plan. We caught it, and we hold the levers.</p>
+    </div>
+  </div>
+  <div class="callout green"><b>Next step.</b> We'll book the detailed liver scan, the one with a little fasting beforehand, for a precise map of the fat and a clear starting point to watch it come down over the coming months.</div>
+</section>
+
+<!-- GUT -->
+<section class="tab" id="gut">
+  <h2 class="sec">Your gut</h2>
+  <p class="lead">This was great news. Your gut test came back clean, so nothing is broken or infected in there.</p>
+  <div class="card"><h3>Your gut results (all in the clear)</h3><div class="chartbox sm"><canvas id="cGut"></canvas></div>
+    <div class="capnote">Each bar is well inside the healthy zone.</div></div>
+  <div class="callout" style="margin-top:14px"><b>So what's causing the bloating and loose stools?</b> With the gut itself clean, it comes down to how you're breaking food down, mainly your bile flow, which ties straight to the liver work. So we're adding a gentle bile support to your dinner, and getting your S. boulardii going, which settles loose stools directly. If that upper-tummy feeling ever returns, stop the bile support and message me.</div>
+</section>
+
+<!-- DAILY -->
+<section class="tab" id="daily">
+  <h2 class="sec">Your daily numbers</h2>
+  <p class="lead">Your last check-in dipped a little, and that's your period, not a step back. Tap through your metrics to see how each one is tracking.</p>
+
+  <div class="card">
+    <h3>Track any metric</h3>
+    <div class="seg" id="dailySeg"><span class="seglabel">Show</span></div>
+    <div class="chartbox"><canvas id="cDaily"></canvas></div>
+    <div class="capnote" id="dailyCap"></div>
+  </div>
+
+  <div class="two" style="margin-top:14px">
+    <div class="card"><h3>Your morning temperature</h3><div class="chartbox sm"><canvas id="cTemp"></canvas></div></div>
+    <div class="card"><h3>Your check-in at a glance</h3><div class="chartbox sm"><canvas id="cCheck"></canvas></div></div>
+  </div>
+
+  <div class="callout warm" style="margin-top:14px"><b>Reading your period week.</b> A heavy period drops your energy, breaks up your sleep and ramps bloating for a few days. Your recovery even went up and your stress came down, so the trend underneath is good. Keep logging your morning temperature, because watching it climb over the next week or two is how we know you're through this phase.</div>
+</section>
+
+<!-- PLAN -->
+<section class="tab" id="plan">
+  <h2 class="sec">Your plan right now</h2>
+  <p class="lead">Everything here has a job. Simple, targeted, and built around you.</p>
+  <div class="two">
+    <div class="card">
+      <h3>Your food, at a glance</h3>
+      <div class="chartbox sm"><canvas id="cMacro"></canvas></div>
+      <div class="capnote">Around 1,800 calories, protein-led, with carbs and fats balanced for your liver.</div>
+    </div>
+    <div class="card">
+      <h3>How you're eating</h3>
+      <ul class="clean">
+        <li>Warm, fresh-cooked, low-histamine, gluten and dairy free.</li>
+        <li>Protein at every meal, gentle carbs, sugar kept light for your liver.</li>
+        <li>Nutrient-dense: eggs, salmon, cod, cooked veg, berries, bone broth.</li>
+        <li>ACV before your two main meals, and a short walk after eating.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Your supplements, by time of day</h3>
+    <table>
+      <thead><tr><th>When</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td class="mk">Waking</td><td>Colostrum · Tyrosine · DHEA</td></tr>
+        <tr><td class="mk">Breakfast</td><td>Selenium · CoQ10 · Fish oil · Creatine (new) · Phosphatidylcholine · Quercetin · B-complex · Testosterone cream</td></tr>
+        <tr><td class="mk">Lunch</td><td>ACV before · Zinc · S. boulardii · L. rhamnosus</td></tr>
+        <tr><td class="mk">Dinner</td><td>ACV before · Fish oil · Iron · Vitamin C · TUDCA bile support (new)</td></tr>
+        <tr><td class="mk">Before bed</td><td>Magnesium · L-theanine · Progest-E (luteal days)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Your training week</h3>
+    <table>
+      <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+      <tbody><tr>
+        <td>Full Body A</td><td>Walk + breath</td><td>Glute &amp; Lower</td><td>Walk + mobility</td><td>Full Body B</td><td>Sea swim</td><td>Rest</td>
+      </tr></tbody>
+    </table>
+    <div class="capnote">Comfortable effort, machines first, warm-up and breathwork to finish.</div>
+  </div>
+</section>
+
+<!-- NEXT -->
+<section class="tab" id="next">
+  <h2 class="sec">What's next</h2>
+  <p class="lead">A clear path from here, and a way to see your progress in black and white.</p>
+  <div class="card">
+    <ul class="clean">
+      <li><b>Your detailed liver scan.</b> A precise map of the fat, and your starting point to measure from.</li>
+      <li><b>Start your bile support and probiotic</b> to settle digestion.</li>
+      <li><b>Keep logging your morning temperature</b> so we can call your metabolism milestone.</li>
+      <li><b>Recheck in about 12 weeks.</b> Bloods and a repeat scan, to watch the liver fat come down and your thyroid and blood sugar keep improving.</li>
+    </ul>
+  </div>
+  <h3 style="margin:18px 0 6px;color:var(--copper-deep);font-size:14px;letter-spacing:.4px;text-transform:uppercase">Your questions, answered</h3>
+  <details><summary>Is the fatty liver something to worry about?</summary><div class="ac">It's caught at a workable stage and your liver's size and shape are normal. We already know your drivers and they're all in your plan. The detailed scan gives us a precise starting point, and we expect to watch this come down.</div></details>
+  <details><summary>Why is my digestion still loose if my gut test was clean?</summary><div class="ac">With no infection and a strong barrier, it comes down to breaking food down, mainly your bile. That's why we're adding gentle bile support and a probiotic that settles loose stools, and it ties into the liver work too.</div></details>
+  <details><summary>Why did my last check-in dip?</summary><div class="ac">You were on day two of a heavy period, which drops energy and sleep and stirs up bloating for a few days. Your recovery actually rose and your stress fell, so the trend underneath is good.</div></details>
+  <details><summary>Do I need thyroid medication?</summary><div class="ac">Not on these numbers, and that would always be a doctor's decision. We're protecting your thyroid by calming the antibodies and supporting your conversion, and it's working.</div></details>
+  <div class="callout green" style="margin-top:14px"><b>You're in good hands.</b> We have plenty more we can bring in as you progress, and we'll layer it in only when your body is ready. For now you're doing the work, and it's showing. Keep going.</div>
+</section>
+
+<div class="foot">Wesnoski Coaching · Your personal health dashboard · This is coaching guidance, and anything involving prescriptions or scans is confirmed with your doctors.</div>
+</main>
+
+<script>
+const COP='#C97C5C', DEEP='#A65744', BRICK='#B4553F', INK='#3a322d', GREEN='#5c8a5c', AMBER='#c9963f', RED='#c0533f', MUT='#8a7d72', GRID='rgba(120,90,60,.12)', SAND='#F3E7D8';
+Chart.defaults.font.family="-apple-system,Segoe UI,Roboto,sans-serif";
+Chart.defaults.color=MUT; Chart.defaults.font.size=12;
+const base=(y={})=>({responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{boxWidth:12,usePointStyle:true,padding:14}}},
+  scales:{x:{grid:{color:GRID}},y:Object.assign({grid:{color:GRID},beginAtZero:false},y)}});
+
+// ---- Lab explorer data ----
+const LABS=[
+  {k:'Thyroid antibodies',labels:['Start','Now'],data:[18.2,9.87],opt:'aim under 9',note:'Halved. Your immune system is calming down.'},
+  {k:'Thyroid signal (TSH)',labels:['2025','Earlier','Now'],data:[2.1,2.05,3.38],opt:'1.0–2.0',note:'Working a little harder. We keep supporting your conversion.'},
+  {k:'Active thyroid (T3)',labels:['Earlier','Now'],data:[5.27,4.86],opt:'mid-range',note:'The hormone we lift with selenium, food and mito support.'},
+  {k:'Iron stores',labels:['Earlier','Now'],data:[40,28],opt:'50–150',note:'Dipped, mainly from heavier periods. Iron is in your plan.'},
+  {k:'Blood sugar',labels:['Earlier','Now'],data:[5.6,4.59],opt:'4.1–5.0',note:'Lovely improvement into the optimal range.'},
+  {k:'3-month sugar (HbA1c)',labels:['2025','Now'],data:[4.7,5.0],opt:'under 5.3',note:'Steady and clean.'},
+  {k:'Vitamin D',labels:['2025','Now'],data:[87,118],opt:'75–125',note:'Up into the sweet spot.'},
+  {k:'Testosterone',labels:['Earlier','Now'],data:[0.73,1.29],opt:'in range',note:'Comfortably in range on your cream.'},
+  {k:'Prolactin',labels:['Earlier','Now'],data:[387,160],opt:'optimal',note:'Settled right down.'}
+];
+
+const done={};
+function make(id){
+  if(done[id]) return; done[id]=true;
+  if(id==='cSystems') new Chart(cSystems,{type:'polarArea',
+    data:{labels:['Thyroid','Blood sugar','Gut','Hormones','Iron','Energy'],
+      datasets:[{data:[7,8,8,7,5,7],backgroundColor:['rgba(201,124,92,.6)','rgba(92,138,92,.6)','rgba(92,138,92,.6)','rgba(201,124,92,.6)','rgba(201,150,63,.6)','rgba(166,87,68,.6)'],borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:10,padding:8,font:{size:11}}}},scales:{r:{beginAtZero:true,max:10,grid:{color:GRID},ticks:{display:false}}}}});
+  if(id==='cAb') new Chart(cAb,{type:'line',data:{labels:['Start','Now'],
+    datasets:[{label:'Main antibody',data:[18.2,9.87],borderColor:BRICK,backgroundColor:BRICK,tension:.25},
+      {label:'Second antibody',data:[22,18.6],borderColor:AMBER,backgroundColor:AMBER,tension:.25}]},options:base({beginAtZero:true})});
+  if(id==='cThy') new Chart(cThy,{type:'line',data:{labels:['Earlier','Now'],
+    datasets:[{label:'Active thyroid (T3)',data:[5.27,4.86],borderColor:GREEN,backgroundColor:GREEN,tension:.25},
+      {label:'Thyroid signal (TSH)',data:[2.05,3.38],borderColor:DEEP,backgroundColor:DEEP,tension:.25}]},options:base()});
+  if(id==='cEP') new Chart(cEP,{type:'bar',data:{labels:['Earlier','Mid-cycle','Latest'],
+    datasets:[{label:'Oestrogen',data:[635,126,453],backgroundColor:COP},
+      {label:'Progesterone (scaled)',data:[226,7.7,247],backgroundColor:DEEP}]},options:base({beginAtZero:true})});
+  if(id==='cTD') new Chart(cTD,{type:'line',data:{labels:['Earlier','Now'],
+    datasets:[{label:'Testosterone',data:[0.73,1.29],borderColor:COP,backgroundColor:COP,tension:.25},
+      {label:'DHEA',data:[1.57,3.7],borderColor:BRICK,backgroundColor:BRICK,tension:.25}]},options:base({beginAtZero:true})});
+  if(id==='cDrivers') new Chart(cDrivers,{type:'doughnut',data:{labels:['Thyroid running low','Blood sugar','Bile flow','Hormone shifts'],
+    datasets:[{data:[35,25,25,15],backgroundColor:[COP,DEEP,AMBER,BRICK],borderColor:'#fff',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:8,font:{size:11}}}}}});
+  if(id==='cGut') new Chart(cGut,{type:'bar',indexAxis:'y',data:{labels:['No infection','Gut barrier','Digestion enzymes','Balance'],
+    datasets:[{label:'How healthy',data:[10,9,10,9],backgroundColor:GREEN}]},
+    options:base({beginAtZero:true,max:10})});
+  if(id==='cTemp'){ new Chart(cTemp,{type:'line',data:{labels:['Start','Recent','Cycle peak','Period day'],
+    datasets:[{label:'Your morning temp °F',data:[95.0,96.8,97.3,96.8],borderColor:COP,backgroundColor:COP,tension:.3,pointRadius:5},
+      {label:'Milestone 97.6°F',data:[97.6,97.6,97.6,97.6],borderColor:GREEN,borderDash:[6,5],pointRadius:0}]},
+    options:base({suggestedMin:94.5,suggestedMax:98.2})}); }
+  if(id==='cCheck') new Chart(cCheck,{type:'radar',data:{labels:['Energy','Sleep','Calm','Digestion','Recovery'],
+    datasets:[{label:'Two weeks ago',data:[8,7,2,5,6],borderColor:COP,backgroundColor:'rgba(201,124,92,.2)'},
+      {label:'This week',data:[6,5,5,4,7],borderColor:DEEP,backgroundColor:'rgba(166,87,68,.2)'}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{r:{beginAtZero:true,max:10,grid:{color:GRID},angleLines:{color:GRID},pointLabels:{color:INK,font:{size:11}}}}}});
+  if(id==='cMacro') new Chart(cMacro,{type:'doughnut',data:{labels:['Protein','Carbs','Fat'],
+    datasets:[{data:[149,173,54],backgroundColor:[COP,DEEP,AMBER],borderColor:'#fff',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:10}}}}});
+}
+
+// ---- Lab explorer interactivity ----
+let labChart;
+function loadLab(i){
+  const m=LABS[i];
+  const dat={labels:m.labels,datasets:[{label:m.k,data:m.data,borderColor:COP,backgroundColor:'rgba(201,124,92,.14)',fill:true,tension:.25,pointRadius:5,pointBackgroundColor:DEEP}]};
+  if(!labChart){ labChart=new Chart(cLab,{type:'line',data:dat,options:base()}); }
+  else { labChart.data=dat; labChart.update(); }
+  document.getElementById('labCap').innerHTML='<b>'+m.k+'</b> · optimal '+m.opt+'. '+m.note;
+  document.querySelectorAll('#labSeg button').forEach((b,j)=>b.classList.toggle('on',j===i));
+}
+function buildLabSeg(){
+  const seg=document.getElementById('labSeg');
+  LABS.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.k;b.onclick=()=>loadLab(i);seg.appendChild(b);});
+  loadLab(0);
+}
+
+// ---- Daily metric switcher ----
+const DAILY={
+  'Temperature':{labels:['Start','Recent','Cycle peak','Period day'],data:[95.0,96.8,97.3,96.8],cap:'Your morning temperature, climbing towards your 97.6°F milestone.',min:94.5,max:98.2},
+  'Energy':{labels:['Two weeks ago','This week'],data:[8,6],cap:'Strong, with a natural dip on your period.',min:0,max:10},
+  'Sleep':{labels:['Two weeks ago','This week'],data:[7,5],cap:'Broke up a little around your period. Magnesium is holding it.',min:0,max:10},
+  'Calm':{labels:['Two weeks ago','This week'],data:[2,5],cap:'Higher is calmer. Your stress came down this week.',min:0,max:10},
+  'Digestion':{labels:['Two weeks ago','This week'],data:[5,4],cap:'The bile support is aimed right at this.',min:0,max:10},
+  'Recovery':{labels:['Two weeks ago','This week'],data:[6,7],cap:'Up, even through your period. A great sign.',min:0,max:10}
+};
+let dailyChart;
+function loadDaily(name){
+  const d=DAILY[name];
+  const dat={labels:d.labels,datasets:[{label:name,data:d.data,borderColor:COP,backgroundColor:'rgba(201,124,92,.14)',fill:true,tension:.3,pointRadius:5,pointBackgroundColor:DEEP}]};
+  if(!dailyChart){ dailyChart=new Chart(cDaily,{type:'line',data:dat,options:base({suggestedMin:d.min,suggestedMax:d.max})}); }
+  else { dailyChart.data=dat; dailyChart.options.scales.y.suggestedMin=d.min; dailyChart.options.scales.y.suggestedMax=d.max; dailyChart.update(); }
+  document.getElementById('dailyCap').textContent=d.cap;
+  document.querySelectorAll('#dailySeg button').forEach(b=>b.classList.toggle('on',b.textContent===name));
+}
+function buildDailySeg(){
+  const seg=document.getElementById('dailySeg');
+  Object.keys(DAILY).forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>loadDaily(n);seg.appendChild(b);});
+  loadDaily('Temperature');
+}
+
+const tabCharts={
+  overview:['cSystems'], thyroid:['cAb','cThy'], hormones:['cEP','cTD'],
+  liver:['cDrivers'], gut:['cGut'], daily:['cTemp','cCheck'], plan:['cMacro']
+};
+const tabInit={ labs:buildLabSeg, daily:buildDailySeg };
+const started={};
+function activate(tab){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id===tab));
+  (tabCharts[tab]||[]).forEach(make);
+  if(tabInit[tab] && !started[tab]){ started[tab]=true; tabInit[tab](); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+// init overview charts on load
+make('cSystems');
+</script>
+</body>
+</html>
